@@ -1,0 +1,15 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <circle cx="16" cy="16" r="16" fill="#0ea5e9"/>
+  
+  <!-- Lock body -->
+  <rect x="10" y="14" width="12" height="10" rx="2" fill="white"/>
+  
+  <!-- Lock shackle -->
+  <path d="M10 14V9C10 6.79086 11.7909 5 14 5H18C20.2091 5 22 6.79086 22 9V14" 
+        stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
+  
+  <!-- Lock keyhole -->
+  <circle cx="16" cy="18" r="2" fill="#0ea5e9"/>
+  <rect x="15" y="18" width="2" height="3" fill="#0ea5e9"/>
+</svg>

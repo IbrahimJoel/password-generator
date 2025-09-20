@@ -1,19 +1,20 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
+import toast, { Toaster } from 'react-hot-toast'
 import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
 import './App.css'
 
 function getPasswordStrength(password) {
-  if (!password) return { label: "", color: "" };
+  if (!password) return { label: "", color: "", textColor: "" };
   let score = 0;
   if (password.length >= 12) score++;
   if (/[0-9]/.test(password)) score++;
   if (/[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(password)) score++;
   if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
-  if (score <= 1) return { label: "Weak", color: "bg-red-500" };
-  if (score === 2) return { label: "Medium", color: "bg-yellow-500" };
-  if (score >= 3) return { label: "Strong", color: "bg-sky-500" };
-  return { label: "", color: "" };
+  if (score <= 1) return { label: "Weak", color: "bg-red-100", textColor: "text-red-600" };
+  if (score === 2) return { label: "Medium", color: "bg-sky-100", textColor: "text-sky-600" };
+  if (score >= 3) return { label: "Strong", color: "bg-sky-200", textColor: "text-sky-700" };
+  return { label: "", color: "", textColor: "" };
 }
 
 function getInitialTheme() {
@@ -31,10 +32,6 @@ function App() {
   const [numberAllowed, setNumberAllowed] = useState(false);
   const [charAllowed, setCharAllowed] = useState(false);
   const [password, setPassword] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [toastKey, setToastKey] = useState(0); // for re-triggering animation
-  const [progress, setProgress] = useState(100);
-  const toastTimeout = useRef(null);
   const [theme, setTheme] = useState(getInitialTheme());
 
   const passwordRef = useRef(null);
@@ -54,41 +51,30 @@ function App() {
     setPassword(pass);
   }, [length, numberAllowed, charAllowed])
 
+  const generateNewPassword = () => {
+    passwordGenerator();
+  }
+
   const copyPasswordToClipboard = () => {
     if (!password) return;
     navigator.clipboard.writeText(password);
     passwordRef.current?.select();
-    setCopied(true);
-    setToastKey(prev => prev + 1); // re-trigger animation
-    setProgress(100);
-    if (toastTimeout.current) clearTimeout(toastTimeout.current);
-    // Animate progress bar
-    let start = Date.now();
-    const duration = 1500;
-    function animate() {
-      const elapsed = Date.now() - start;
-      setProgress(Math.max(0, 100 - (elapsed / duration) * 100));
-      if (elapsed < duration) {
-        requestAnimationFrame(animate);
-      }
-    }
-    animate();
-    toastTimeout.current = setTimeout(() => setCopied(false), 1500);
+    toast.success('Password copied to clipboard!', {
+      duration: 2000,
+      position: 'top-center',
+      style: {
+        background: '#fff',
+        color: '#059669',
+        border: '1px solid #10b981',
+        borderRadius: '12px',
+        boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
+        fontSize: '14px',
+        fontWeight: '500',
+      },
+      icon: '✅',
+    });
   }
 
-  // Dismiss toast with Escape key
-  useEffect(() => {
-    if (!copied) return;
-    const handler = (e) => {
-      if (e.key === 'Escape') setCopied(false);
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [copied]);
-
-  useEffect(() => {
-    return () => { if (toastTimeout.current) clearTimeout(toastTimeout.current); };
-  }, []);
 
   useEffect(() => {
     passwordGenerator();
@@ -107,104 +93,177 @@ function App() {
   const strength = getPasswordStrength(password);
 
   return (
-    <div className="w-full max-w-md mx-auto shadow-lg rounded-2xl px-6 py-6 my-12 font-sans relative
-      bg-white text-gray-900
-      dark:bg-gray-100 dark:text-gray-900">
-
-      <h1 className="text-gray-900 dark:text-gray-900 text-3xl font-bold text-center mb-6 tracking-tight">Password Generator</h1>
-      <div className="flex flex-col gap-2 mb-6">
-        <div className="flex shadow rounded-lg overflow-hidden">
-          <input
-            type="text"
-            value={password}
-            className={`outline-none w-full py-2 px-3 text-lg bg-gray-100 text-gray-900 placeholder-gray-400 transition-all duration-150 dark:bg-gray-200 dark:text-gray-900 ${copied ? 'ring-2 ring-pink-400' : ''}`}
-            placeholder="password"
-            readOnly
-            ref={passwordRef}
-            aria-label="Generated password"
-          />
-          <button
-            className={`outline-none bg-pink-500 hover:bg-pink-600 focus:bg-pink-700 text-white px-4 py-2 font-semibold transition-colors duration-150 disabled:opacity-50 dark:bg-pink-600 dark:hover:bg-pink-700 dark:focus:bg-pink-800`}
-            disabled={!password}
-            aria-label="Copy password to clipboard"
-            onClick={copyPasswordToClipboard}
-          >Copy</button>
-        </div>
-        <div className="flex items-center gap-2 mt-1">
-          <div className={`h-2 w-24 rounded ${strength.color} transition-all duration-200`}></div>
-          <span className="text-xs text-gray-700 dark:text-gray-700">{strength.label}</span>
-        </div>
-        {copied && (
-          <div
-            key={toastKey}
-            className="fixed left-1/2 bottom-8 z-50 -translate-x-1/2 flex items-center gap-3 bg-gradient-to-r from-emerald-400 via-cyan-500 to-blue-600 text-white px-8 py-4 rounded-3xl shadow-2xl backdrop-blur-xl text-lg font-bold animate-fade-in-out transition-all duration-500 ease-out border-2 border-white/40 focus:outline-none focus:ring-4 focus:ring-cyan-300/60 animate-toast-pulse hover:scale-105 cursor-pointer"
-            role="status"
-            aria-live="assertive"
-            tabIndex={0}
-            style={{ 
-              pointerEvents: 'auto', 
-              minWidth: 200,
-              background: 'linear-gradient(135deg, #10b981 0%, #06b6d4 50%, #3b82f6 100%)',
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1)'
-            }}
-            onClick={() => setCopied(false)}
-          >
-            <div className="relative">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7 animate-checkmark" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-              <div className="absolute inset-0 bg-white/20 rounded-full animate-ping"></div>
-            </div>
-            <span className="text-shadow-sm">Copied!</span>
-            <div className="absolute left-0 bottom-0 h-1.5 rounded-b-3xl bg-gradient-to-r from-white/80 to-white/40" style={{ width: `${progress}%`, transition: 'width 0.1s linear' }}></div>
+    <div className="min-h-screen bg-sky-50 flex items-center justify-center p-2">
+      <div className="w-full max-w-sm mx-auto">
+        <div className="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+          {/* Header */}
+          <div className="bg-sky-600 px-4 py-3 text-center">
+            <h1 className="text-white text-lg font-bold">Password Generator</h1>
           </div>
-        )}
-      </div>
-      <div className='flex flex-col gap-4 text-sm bg-gray-50 dark:bg-gray-200 rounded-xl p-4 shadow-inner mt-2'>
-        <div className='flex items-center gap-x-4'>
-          <label htmlFor="length" className="text-gray-900 dark:text-gray-900 font-semibold text-base min-w-fit">Length:</label>
-          <input
-            id="length"
-            type="range"
-            min={8}
-            max={100}
-            value={length}
-            className='cursor-pointer w-full h-3 rounded-full bg-gradient-to-r from-gray-200 to-gray-300 appearance-none focus:outline-none focus:ring-4 focus:ring-blue-400/50 transition-all duration-300 shadow-inner'
-            style={{
-              background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${(length - 8) / (100 - 8) * 100}%, #e5e7eb ${(length - 8) / (100 - 8) * 100}%, #e5e7eb 100%)`
-            }}
-            onChange={(e) => setLength(Number(e.target.value))}
-            aria-valuenow={length}
-            aria-valuemin={8}
-            aria-valuemax={100}
-          />
-          <span className="length-display text-blue-600 dark:text-blue-600 font-mono text-2xl font-bold min-w-[3rem] text-center bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-100 dark:to-blue-200 px-3 py-2 rounded-xl border-2 border-blue-200 dark:border-blue-300 shadow-sm hover:shadow-md transition-all duration-200 transform hover:scale-105">{length}</span>
+
+          {/* Main Content */}
+          <div className="p-4">
+            {/* Password Display */}
+            <div className="mb-4">
+              <div className="flex shadow-sm rounded-lg overflow-hidden border border-gray-200">
+                <input
+                  type="text"
+                  value={password}
+                  className="outline-none w-full py-2 px-3 text-sm bg-gray-50 text-gray-800 placeholder-gray-400 font-mono"
+                  placeholder="Password will appear here..."
+                  readOnly
+                  ref={passwordRef}
+                  aria-label="Generated password"
+                />
+                <button
+                  className="outline-none bg-sky-600 hover:bg-sky-700 text-white px-3 py-2 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 text-xs"
+                  disabled={!password}
+                  aria-label="Copy password to clipboard"
+                  onClick={copyPasswordToClipboard}
+                >
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  Copy
+                </button>
+              </div>
+              
+              {/* Generate Button */}
+              <div className="mt-2">
+                <button
+                  className="w-full bg-sky-600 hover:bg-sky-700 text-white py-2 px-3 rounded-lg font-semibold text-xs flex items-center justify-center gap-2"
+                  onClick={generateNewPassword}
+                  aria-label="Generate new password"
+                >
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Generate New Password
+                </button>
+              </div>
+              
+              {/* Password Strength Indicator */}
+              <div className="flex items-center gap-2 mt-2">
+                <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full ${strength.color}`} 
+                       style={{ width: strength.label === 'Weak' ? '33%' : strength.label === 'Medium' ? '66%' : '100%' }}>
+                  </div>
+                </div>
+                <span className={`text-xs font-bold px-2 py-1 rounded-full ${strength.textColor} ${strength.color}`}>
+                  {strength.label}
+                </span>
+              </div>
+            </div>
+
+            {/* Controls */}
+            <div className="space-y-3">
+              {/* Length Slider */}
+              <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                <div className="flex items-center justify-between mb-2">
+                  <label htmlFor="length" className="text-gray-700 font-semibold text-xs">
+                    Length
+                  </label>
+                  <span className="bg-sky-100 text-sky-700 font-bold text-lg px-2 py-1 rounded-lg border border-sky-200">
+                    {length}
+                  </span>
+                </div>
+                <input
+                  id="length"
+                  type="range"
+                  min={8}
+                  max={100}
+                  value={length}
+                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                  style={{
+                    background: `linear-gradient(to right, #0ea5e9 0%, #0ea5e9 ${(length - 8) / (100 - 8) * 100}%, #e5e7eb ${(length - 8) / (100 - 8) * 100}%, #e5e7eb 100%)`
+                  }}
+                  onChange={(e) => setLength(Number(e.target.value))}
+                  aria-valuenow={length}
+                  aria-valuemin={8}
+                  aria-valuemax={100}
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>8</span>
+                  <span>100</span>
+                </div>
+              </div>
+
+              {/* Options */}
+              <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                <h3 className="text-gray-700 font-semibold text-xs mb-2">
+                  Options
+                </h3>
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <div className="relative">
+                      <input
+                        id="number"
+                        type="checkbox"
+                        checked={numberAllowed}
+                        onChange={() => setNumberAllowed((prev) => !prev)}
+                        className="sr-only"
+                        aria-checked={numberAllowed}
+                      />
+                      <div className={`w-4 h-4 rounded border-2 ${
+                        numberAllowed 
+                          ? 'bg-sky-600 border-sky-600' 
+                          : 'bg-white border-gray-300'
+                      }`}>
+                        {numberAllowed && (
+                          <svg className="w-3 h-3 text-white m-0.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          </svg>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-gray-700 font-medium text-xs">Numbers (0-9)</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <div className="relative">
+                      <input
+                        id="charInput"
+                        type="checkbox"
+                        checked={charAllowed}
+                        onChange={() => setCharAllowed((prev) => !prev)}
+                        className="sr-only"
+                        aria-checked={charAllowed}
+                      />
+                      <div className={`w-4 h-4 rounded border-2 ${
+                        charAllowed 
+                          ? 'bg-sky-600 border-sky-600' 
+                          : 'bg-white border-gray-300'
+                      }`}>
+                        {charAllowed && (
+                          <svg className="w-3 h-3 text-white m-0.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          </svg>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-gray-700 font-medium text-xs">Symbols (!@#$%^&*)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className='flex flex-col gap-3 mt-2'>
-          <label className='flex items-center gap-x-3 cursor-pointer group'>
-            <input
-              id="number"
-              type="checkbox"
-              checked={numberAllowed}
-              onChange={() => setNumberAllowed((prev) => !prev)}
-              className="peer accent-gray-400 w-5 h-5 rounded-md border-2 border-gray-400 focus:ring-2 focus:ring-gray-300 transition-all duration-150 shadow-sm dark:bg-gray-200"
-              aria-checked={numberAllowed}
-            />
-            <span className="text-gray-900 dark:text-gray-900 font-semibold text-base group-hover:text-gray-600 transition-colors duration-150">Include Numbers</span>
-          </label>
-          <label className='flex items-center gap-x-3 cursor-pointer group'>
-            <input
-              id="charInput"
-              type="checkbox"
-              checked={charAllowed}
-              onChange={() => setCharAllowed((prev) => !prev)}
-              className="peer accent-pink-400 w-5 h-5 rounded-md border-2 border-pink-400 focus:ring-2 focus:ring-pink-300 transition-all duration-150 shadow-sm dark:bg-gray-200"
-              aria-checked={charAllowed}
-            />
-            <span className="text-pink-700 dark:text-pink-700 font-semibold text-base group-hover:text-pink-600 transition-colors duration-150">Include Symbols</span>
-          </label>
-        </div>
       </div>
+      
+      {/* Toast Container */}
+      <Toaster 
+        position="top-center"
+        toastOptions={{
+          duration: 2000,
+          style: {
+            background: '#0ea5e9',
+            color: '#fff',
+            borderRadius: '6px',
+            fontSize: '12px',
+            fontWeight: '500',
+          },
+        }}
+      />
     </div>
   )
 }
